@@ -1,0 +1,19 @@
+# Copy to <repo>/.github/dependabot.yml
+# For Node repos (etharchy) and repos with a JS sub-directory.
+# For a sub-directory frontend, change directory: "/" to e.g. "/web" or
+# "/dashboard", or add a second npm entry per directory.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

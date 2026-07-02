@@ -11,6 +11,12 @@ workflow. Fix a gate here → every repo inherits it on its next run.
 | `.github/workflows/python-qa.yml` | ruff lint + format, optional mypy, pytest + coverage, pip-audit. Supports `pip` **and** `uv`. |
 | `.github/workflows/node-qa.yml` | npm install, lint/test/build (each auto-skipped if the script is absent). For `etharchy` and the `web/`/`dashboard/` frontends. |
 | `.github/workflows/security-qa.yml` | gitleaks secret scan + CodeQL SAST, standardized across every repo. |
+| `.github/workflows/notebook-qa.yml` | nbqa ruff + nbstripout verify + optional nbmake execution. For the Jupyter-heavy repos. |
+| `.github/workflows/mutation-qa.yml` | Nightly mutmut mutation testing, report-only. Enable only on repos at the coverage floor. |
+| `.github/workflows/nightly-audit.yml` | Scheduled pip-audit that **opens a tracking issue** on newly-disclosed CVEs (vs. per-PR audit which fails the build). |
+
+Plus `templates/dependabot-*.yml` — copy the matching one to each repo's
+`.github/dependabot.yml` (Dependabot config is native and must live per-repo).
 
 ## Standards these encode
 
@@ -76,6 +82,47 @@ jobs:
     uses: mtgiguere/qa_pipeline/.github/workflows/security-qa.yml@main
     with:
       codeql-languages: '["javascript"]'
+```
+
+## Scheduled jobs (nightly)
+
+Per-PR gates catch what *you* change; scheduled jobs catch what the world
+changes underneath you — new CVEs, dependency drift, hollow tests. The reusable
+workflow owns the logic; **the caller owns the triggers** (GitHub silently skips
+`schedule:` on quiet repos, so pair cron with `push`/`workflow_dispatch`).
+
+### Nightly audit + weekly mutation (e.g. geo-fluid)
+
+```yaml
+name: Scheduled QA
+on:
+  schedule:
+    - cron: "0 5 * * *"    # nightly 05:00 UTC — newly-disclosed CVEs
+    - cron: "0 6 * * 1"    # weekly Mon 06:00 UTC — mutation backstop
+  push:
+    branches: [main]        # so a quiet repo still runs
+  workflow_dispatch:
+jobs:
+  audit:
+    uses: mtgiguere/qa_pipeline/.github/workflows/nightly-audit.yml@main
+    with:
+      package-manager: uv
+  mutation:
+    if: github.event_name != 'schedule' || github.event.schedule == '0 6 * * 1'
+    uses: mtgiguere/qa_pipeline/.github/workflows/mutation-qa.yml@main
+    with:
+      package-manager: uv
+```
+
+### Notebook QA (e.g. freshwater, geo-fluid)
+
+```yaml
+jobs:
+  notebooks:
+    uses: mtgiguere/qa_pipeline/.github/workflows/notebook-qa.yml@main
+    with:
+      package-manager: uv
+      run-nbmake: false     # flip on once notebooks run without external data
 ```
 
 ## Known variant not yet covered

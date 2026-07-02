@@ -1,0 +1,109 @@
+name: Mutation QA (reusable)
+
+# Nightly watchdog for hollow tests: coverage says which lines EXECUTED;
+# mutation score says which tests actually FAIL when the code is wrong.
+# Report-only — surviving mutants are work items, never a build failure.
+#
+# Generalized from geo-fluid's mutation.yml. The CALLER owns the triggers
+# (push + schedule + workflow_dispatch) — GitHub skips `schedule` on quiet
+# repos, so a cron-only guardrail can silently never run. Only enable this on
+# repos already at the 85% coverage floor; mutation testing on a thin suite
+# just restates what coverage already told you.
+
+on:
+  workflow_call:
+    inputs:
+      package-manager:
+        description: '"pip" or "uv".'
+        type: string
+        default: "uv"
+      timeout-minutes:
+        description: "Hard cap — mutation runs are slow."
+        type: number
+        default: 90
+      survivor-cap:
+        description: "Max survivor diffs to render in the summary (count line records the true total)."
+        type: number
+        default: 80
+
+jobs:
+  mutmut:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        if: inputs.package-manager == 'uv'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python (pip)
+        if: inputs.package-manager == 'pip'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.package-manager }}" = "uv" ]; then
+            uv sync --frozen || uv sync
+            uv pip install mutmut
+          else
+            python -m pip install --upgrade pip
+            pip install -e ".[dev]" || pip install -e .
+            pip install mutmut
+          fi
+
+      - name: Runner shim
+        id: shim
+        run: |
+          if [ "${{ inputs.package-manager }}" = "uv" ]; then
+            echo "run=uv run" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run mutation testing (report-only)
+        run: ${{ steps.shim.outputs.run }} mutmut run 2>&1 | tee mutmut_run.log || true
+
+      - name: Collect survivor diffs
+        if: always()
+        run: |
+          ${{ steps.shim.outputs.run }} mutmut results 2>/dev/null | awk '/: survived/{print $1}' > survivors.txt || true
+          : > survivor_diffs.txt
+          head -${{ inputs.survivor-cap }} survivors.txt | while read -r m; do
+            [ -z "$m" ] && continue
+            echo "===== $m =====" >> survivor_diffs.txt
+            ${{ steps.shim.outputs.run }} mutmut show "$m" >> survivor_diffs.txt 2>&1 || true
+          done
+
+      - name: Publish score to job summary
+        if: always()
+        run: |
+          {
+            echo "## Mutation testing"
+            echo ""
+            echo "Surviving mutants: **$(wc -l < survivors.txt 2>/dev/null || echo '?')**"
+            echo ""
+            echo "<details><summary>Survivor diffs (first ${{ inputs.survivor-cap }})</summary>"
+            echo ""
+            echo '```diff'
+            head -300 survivor_diffs.txt 2>/dev/null || true
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload full results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutmut-results
+          path: |
+            mutmut_run.log
+            survivors.txt
+            survivor_diffs.txt
+          retention-days: 14

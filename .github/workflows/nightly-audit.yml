@@ -1,0 +1,122 @@
+name: Nightly Audit (reusable)
+
+# Catches NEWLY-DISCLOSED CVEs in code you haven't touched. The per-PR
+# pip-audit in python-qa only fires when a repo changes; this fires on a
+# schedule against unchanged dependencies. Because there's no PR to fail, a
+# finding OPENS/UPDATES a tracking issue instead of going red.
+#
+# The caller supplies the `schedule:` trigger (plus workflow_dispatch).
+
+on:
+  workflow_call:
+    inputs:
+      package-manager:
+        description: '"pip" or "uv".'
+        type: string
+        default: "pip"
+      audit-args:
+        description: 'Extra pip-audit args, e.g. "--ignore-vuln CVE-2026-3219".'
+        type: string
+        default: ""
+      issue-label:
+        description: "Label applied to the tracking issue."
+        type: string
+        default: "security"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        if: inputs.package-manager == 'uv'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python (pip)
+        if: inputs.package-manager == 'pip'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.package-manager }}" = "uv" ]; then
+            uv sync --frozen || uv sync
+            uv pip install pip-audit
+          else
+            python -m pip install --upgrade pip
+            pip install -e ".[dev]" || pip install -e . || true
+            pip install pip-audit
+          fi
+
+      - name: Run pip-audit (JSON)
+        id: audit
+        run: |
+          set +e
+          PREFIX=""
+          [ "${{ inputs.package-manager }}" = "uv" ] && PREFIX="uv run"
+          $PREFIX pip-audit ${{ inputs.audit-args }} -f json -o audit.json
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          # Human-readable copy for the issue body.
+          $PREFIX pip-audit ${{ inputs.audit-args }} 2>&1 | tee audit.txt || true
+
+      - name: Open or update tracking issue on findings
+        if: steps.audit.outputs.exit != '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.existsSync('audit.txt')
+              ? fs.readFileSync('audit.txt', 'utf8').slice(0, 60000)
+              : 'pip-audit reported vulnerabilities (see workflow logs).';
+            const title = '🔒 Nightly audit: known vulnerabilities in dependencies';
+            const label = '${{ inputs.issue-label }}';
+            const body = [
+              'The scheduled dependency audit found known CVEs in the current lockfile.',
+              'These are in dependencies as they stand today — not necessarily anything a',
+              'recent change introduced. Review, bump, and close.',
+              '',
+              '```',
+              report,
+              '```',
+              '',
+              `_Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}_`,
+            ].join('\n');
+
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', labels: label, per_page: 100,
+            });
+            const match = existing.data.find(i => i.title === title);
+            if (match) {
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: match.number, body,
+              });
+              core.notice(`Updated tracking issue #${match.number}`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo,
+                title, body, labels: [label],
+              });
+              core.notice(`Opened tracking issue #${created.data.number}`);
+            }
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-audit
+          path: |
+            audit.json
+            audit.txt
+          if-no-files-found: ignore

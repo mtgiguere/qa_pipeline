@@ -1,0 +1,88 @@
+name: Notebook QA (reusable)
+
+# For the notebook-heavy repos (geo-fluid, freshwater — majority Jupyter).
+# Three checks the standard Python gate misses:
+#   1. nbqa ruff    — lint/format notebook code cells like any other source.
+#   2. nbstripout   — verify outputs are stripped (clean diffs; no data/secrets
+#                     accidentally committed inside cell outputs).
+#   3. nbmake       — execute the notebooks so "it still runs" is enforced,
+#                     not assumed. Optional; can be slow / need data.
+
+on:
+  workflow_call:
+    inputs:
+      package-manager:
+        description: '"pip" or "uv".'
+        type: string
+        default: "uv"
+      notebook-paths:
+        description: "Glob(s) of notebooks to check."
+        type: string
+        default: "**/*.ipynb"
+      run-nbmake:
+        description: "Execute notebooks with nbmake (off by default — needs data/time)."
+        type: boolean
+        default: false
+      nbmake-args:
+        description: 'Extra pytest/nbmake args, e.g. "--nbmake-timeout=300".'
+        type: string
+        default: "--nbmake-timeout=300"
+
+jobs:
+  notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        if: inputs.package-manager == 'uv'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python (pip)
+        if: inputs.package-manager == 'pip'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies + notebook tools
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.package-manager }}" = "uv" ]; then
+            uv sync --frozen || uv sync
+            uv pip install "nbqa[toolchain]" ruff nbstripout nbmake pytest
+          else
+            python -m pip install --upgrade pip
+            pip install -e ".[dev]" || pip install -e . || true
+            pip install "nbqa[toolchain]" ruff nbstripout nbmake pytest
+          fi
+
+      - name: Runner shim
+        id: shim
+        run: |
+          if [ "${{ inputs.package-manager }}" = "uv" ]; then
+            echo "run=uv run" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: nbqa ruff — lint notebook cells
+        run: ${{ steps.shim.outputs.run }} nbqa ruff ${{ inputs.notebook-paths }}
+
+      - name: nbstripout — verify outputs stripped
+        run: |
+          # --verify fails if any tracked notebook still carries outputs.
+          shopt -s globstar nullglob
+          FOUND=0
+          for nb in ${{ inputs.notebook-paths }}; do
+            [ -e "$nb" ] || continue
+            FOUND=1
+            ${{ steps.shim.outputs.run }} nbstripout --verify "$nb"
+          done
+          [ "$FOUND" = "1" ] || echo "No notebooks matched — skipping."
+
+      - name: nbmake — execute notebooks
+        if: inputs.run-nbmake
+        run: ${{ steps.shim.outputs.run }} pytest --nbmake ${{ inputs.nbmake-args }} ${{ inputs.notebook-paths }}

@@ -1,0 +1,18 @@
+# Copy to <repo>/.github/dependabot.yml
+# For Python repos using uv (uv.lock + pyproject.toml): geo-fluid, freshwater.
+# Dependabot's "uv" ecosystem understands uv.lock and keeps it in sync.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      uv-minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
