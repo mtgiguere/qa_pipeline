@@ -1,0 +1,215 @@
+﻿2026-07-02T21:26:41.8714069Z Current runner version: '2.335.1'
+2026-07-02T21:26:41.8741184Z ##[group]Runner Image Provisioner
+2026-07-02T21:26:41.8742045Z Hosted Compute Agent
+2026-07-02T21:26:41.8742623Z Version: 20260624.560
+2026-07-02T21:26:41.8743396Z Commit: 925d229a51159bc391ae97e54a2dd1fe20af789d
+2026-07-02T21:26:41.8744126Z Build Date: 2026-06-24T18:26:47Z
+2026-07-02T21:26:41.8744861Z Worker ID: {b70c91aa-94d9-47cb-8049-c35cf8453da3}
+2026-07-02T21:26:41.8745635Z Azure Region: eastus2
+2026-07-02T21:26:41.8746223Z ##[endgroup]
+2026-07-02T21:26:41.8747728Z ##[group]Operating System
+2026-07-02T21:26:41.8748359Z Ubuntu
+2026-07-02T21:26:41.8748879Z 24.04.4
+2026-07-02T21:26:41.8749476Z LTS
+2026-07-02T21:26:41.8750014Z ##[endgroup]
+2026-07-02T21:26:41.8751026Z ##[group]Runner Image
+2026-07-02T21:26:41.8751687Z Image: ubuntu-24.04
+2026-07-02T21:26:41.8752266Z Version: 20260628.225.1
+2026-07-02T21:26:41.8753584Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20260628.225/images/ubuntu/Ubuntu2404-Readme.md
+2026-07-02T21:26:41.8755904Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20260628.225
+2026-07-02T21:26:41.8757429Z ##[endgroup]
+2026-07-02T21:26:41.8759215Z ##[group]GITHUB_TOKEN Permissions
+2026-07-02T21:26:41.8761997Z Contents: read
+2026-07-02T21:26:41.8762616Z Metadata: read
+2026-07-02T21:26:41.8763304Z SecurityEvents: write
+2026-07-02T21:26:41.8763924Z ##[endgroup]
+2026-07-02T21:26:41.8766049Z Secret source: Actions
+2026-07-02T21:26:41.8767147Z Prepare workflow directory
+2026-07-02T21:26:41.9096655Z Prepare all required actions
+2026-07-02T21:26:41.9134877Z Getting action download info
+2026-07-02T21:26:42.1730254Z Download action repository 'actions/checkout@v4' (SHA:34e114876b0b11c390a56381ad16ebd13914f8d5)
+2026-07-02T21:26:42.2486596Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-07-02T21:26:42.3316416Z Download action repository 'astral-sh/setup-uv@v5' (SHA:d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86)
+2026-07-02T21:26:42.5842817Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-07-02T21:26:42.9680857Z Uses: mtgiguere/qa_pipeline/.github/workflows/python-qa.yml@refs/heads/main (bc92e92d7fbddd1bdd04dfb5a952756523b8733b)
+2026-07-02T21:26:42.9686889Z ##[group] Inputs
+2026-07-02T21:26:42.9687830Z   python-version: 3.12
+2026-07-02T21:26:42.9688747Z   package-manager: pip
+2026-07-02T21:26:42.9689636Z   install-command: 
+2026-07-02T21:26:42.9690839Z   coverage-package: groundshift
+2026-07-02T21:26:42.9692548Z   coverage-min: 85
+2026-07-02T21:26:42.9693687Z   enforce-coverage: false
+2026-07-02T21:26:42.9694647Z   run-format-check: true
+2026-07-02T21:26:42.9695554Z   run-mypy: false
+2026-07-02T21:26:42.9696357Z   test-args: 
+2026-07-02T21:26:42.9697136Z   audit-args: 
+2026-07-02T21:26:42.9697945Z ##[endgroup]
+2026-07-02T21:26:42.9698791Z Complete job name: python / python-qa
+2026-07-02T21:26:43.0637812Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+2026-07-02T21:26:43.0649403Z ##[group]Run actions/checkout@v4
+2026-07-02T21:26:43.0650735Z with:
+2026-07-02T21:26:43.0651551Z   repository: mtgiguere/groundshift
+2026-07-02T21:26:43.0660823Z   token: ***
+2026-07-02T21:26:43.0661640Z   ssh-strict: true
+2026-07-02T21:26:43.0662467Z   ssh-user: git
+2026-07-02T21:26:43.0663306Z   persist-credentials: true
+2026-07-02T21:26:43.0664227Z   clean: true
+2026-07-02T21:26:43.0665058Z   sparse-checkout-cone-mode: true
+2026-07-02T21:26:43.0666049Z   fetch-depth: 1
+2026-07-02T21:26:43.0666847Z   fetch-tags: false
+2026-07-02T21:26:43.0667674Z   show-progress: true
+2026-07-02T21:26:43.0668496Z   lfs: false
+2026-07-02T21:26:43.0669335Z   submodules: false
+2026-07-02T21:26:43.0670201Z   set-safe-directory: true
+2026-07-02T21:26:43.0671926Z ##[endgroup]
+2026-07-02T21:26:43.1698834Z Syncing repository: mtgiguere/groundshift
+2026-07-02T21:26:43.1702850Z ##[group]Getting Git version info
+2026-07-02T21:26:43.1704933Z Working directory is '/home/runner/work/groundshift/groundshift'
+2026-07-02T21:26:43.1707975Z [command]/usr/bin/git version
+2026-07-02T21:26:43.1722319Z git version 2.54.0
+2026-07-02T21:26:43.1776217Z ##[endgroup]
+2026-07-02T21:26:43.1791679Z Temporarily overriding HOME='/home/runner/work/_temp/1eb8a314-e124-4794-a58e-1270c2af10a1' before making global git config changes
+2026-07-02T21:26:43.1796124Z Adding repository directory to the temporary git global config as a safe directory
+2026-07-02T21:26:43.1799830Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/groundshift/groundshift
+2026-07-02T21:26:43.1856608Z Deleting the contents of '/home/runner/work/groundshift/groundshift'
+2026-07-02T21:26:43.1861434Z ##[group]Initializing the repository
+2026-07-02T21:26:43.1866571Z [command]/usr/bin/git init /home/runner/work/groundshift/groundshift
+2026-07-02T21:26:43.1964185Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-07-02T21:26:43.1967287Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-07-02T21:26:43.1970265Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-07-02T21:26:43.1972681Z hint: call:
+2026-07-02T21:26:43.1974271Z hint:
+2026-07-02T21:26:43.1975791Z hint: 	git config --global init.defaultBranch <name>
+2026-07-02T21:26:43.1977641Z hint:
+2026-07-02T21:26:43.1979310Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-07-02T21:26:43.1982331Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-07-02T21:26:43.1984613Z hint:
+2026-07-02T21:26:43.1985736Z hint: 	git branch -m <name>
+2026-07-02T21:26:43.1986891Z hint:
+2026-07-02T21:26:43.1988952Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-07-02T21:26:43.1992250Z Initialized empty Git repository in /home/runner/work/groundshift/groundshift/.git/
+2026-07-02T21:26:43.1997016Z [command]/usr/bin/git remote add origin https://github.com/mtgiguere/groundshift
+2026-07-02T21:26:43.2129381Z ##[endgroup]
+2026-07-02T21:26:43.2132366Z ##[group]Disabling automatic garbage collection
+2026-07-02T21:26:43.2134462Z [command]/usr/bin/git config --local gc.auto 0
+2026-07-02T21:26:43.2139446Z ##[endgroup]
+2026-07-02T21:26:43.2141187Z ##[group]Setting up auth
+2026-07-02T21:26:43.2143193Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-07-02T21:26:43.2149425Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-07-02T21:26:43.2481095Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-07-02T21:26:43.2522110Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-07-02T21:26:43.2776142Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-07-02T21:26:43.2815155Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-07-02T21:26:43.3055782Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-07-02T21:26:43.3097062Z ##[endgroup]
+2026-07-02T21:26:43.3098459Z ##[group]Fetching the repository
+2026-07-02T21:26:43.3110018Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +3264c7ba7d78e740450738869507db9b8c0222b7:refs/remotes/pull/84/merge
+2026-07-02T21:26:43.5453435Z From https://github.com/mtgiguere/groundshift
+2026-07-02T21:26:43.5455989Z  * [new ref]         3264c7ba7d78e740450738869507db9b8c0222b7 -> pull/84/merge
+2026-07-02T21:26:43.5490944Z ##[endgroup]
+2026-07-02T21:26:43.5493178Z ##[group]Determining the checkout info
+2026-07-02T21:26:43.5495685Z ##[endgroup]
+2026-07-02T21:26:43.5500824Z [command]/usr/bin/git sparse-checkout disable
+2026-07-02T21:26:43.5558781Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-07-02T21:26:43.5595400Z ##[group]Checking out the ref
+2026-07-02T21:26:43.5598302Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/84/merge
+2026-07-02T21:26:43.5746259Z Note: switching to 'refs/remotes/pull/84/merge'.
+2026-07-02T21:26:43.5747793Z 
+2026-07-02T21:26:43.5749034Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-07-02T21:26:43.5751857Z changes and commit them, and you can discard any commits you make in this
+2026-07-02T21:26:43.5754186Z state without impacting any branches by switching back to a branch.
+2026-07-02T21:26:43.5755433Z 
+2026-07-02T21:26:43.5756523Z If you want to create a new branch to retain commits you create, you may
+2026-07-02T21:26:43.5758386Z do so (now or later) by using -c with the switch command. Example:
+2026-07-02T21:26:43.5759448Z 
+2026-07-02T21:26:43.5759842Z   git switch -c <new-branch-name>
+2026-07-02T21:26:43.5760633Z 
+2026-07-02T21:26:43.5761042Z Or undo this operation with:
+2026-07-02T21:26:43.5761616Z 
+2026-07-02T21:26:43.5761959Z   git switch -
+2026-07-02T21:26:43.5762449Z 
+2026-07-02T21:26:43.5763223Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-07-02T21:26:43.5764280Z 
+2026-07-02T21:26:43.5766132Z HEAD is now at 3264c7b Merge 066269d3db108ccb26e599b0c06e1302756e6b11 into 7c82a7665f8896bff712696e0a2766d9d32347fc
+2026-07-02T21:26:43.5770060Z ##[endgroup]
+2026-07-02T21:26:43.5806280Z [command]/usr/bin/git log -1 --format=%H
+2026-07-02T21:26:43.5838351Z 3264c7ba7d78e740450738869507db9b8c0222b7
+2026-07-02T21:26:43.6205198Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+2026-07-02T21:26:43.6209775Z ##[group]Run actions/setup-python@v5
+2026-07-02T21:26:43.6210813Z with:
+2026-07-02T21:26:43.6211510Z   python-version: 3.12
+2026-07-02T21:26:43.6212288Z   cache: pip
+2026-07-02T21:26:43.6213000Z   check-latest: false
+2026-07-02T21:26:43.6221512Z   token: ***
+2026-07-02T21:26:43.6222255Z   update-environment: true
+2026-07-02T21:26:43.6223123Z   allow-prereleases: false
+2026-07-02T21:26:43.6223946Z   freethreaded: false
+2026-07-02T21:26:43.6224695Z ##[endgroup]
+2026-07-02T21:26:43.7571007Z ##[group]Installed versions
+2026-07-02T21:26:43.7657266Z (node:2300) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-07-02T21:26:43.7659813Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-07-02T21:26:43.7661474Z Successfully set up CPython (3.12.13)
+2026-07-02T21:26:43.7663120Z ##[endgroup]
+2026-07-02T21:26:43.8571868Z [command]/opt/hostedtoolcache/Python/3.12.13/x64/bin/pip cache dir
+2026-07-02T21:26:44.1733512Z /home/runner/.cache/pip
+2026-07-02T21:26:44.2676285Z pip cache is not found
+2026-07-02T21:26:44.2874280Z ##[group]Run set -euo pipefail
+2026-07-02T21:26:44.2874887Z [36;1mset -euo pipefail[0m
+2026-07-02T21:26:44.2875332Z [36;1mif [ -n "" ]; then[0m
+2026-07-02T21:26:44.2875746Z [36;1m  [0m
+2026-07-02T21:26:44.2876133Z [36;1melif [ "pip" = "uv" ]; then[0m
+2026-07-02T21:26:44.2876571Z [36;1m  uv sync[0m
+2026-07-02T21:26:44.2877030Z [36;1m  uv pip install ruff mypy pip-audit pytest-cov[0m
+2026-07-02T21:26:44.2877534Z [36;1melse[0m
+2026-07-02T21:26:44.2877949Z [36;1m  python -m pip install --upgrade pip[0m
+2026-07-02T21:26:44.2878468Z [36;1m  pip install -e ".[dev]" || pip install -e .[0m
+2026-07-02T21:26:44.2878998Z [36;1m  pip install ruff mypy pip-audit pytest-cov[0m
+2026-07-02T21:26:44.2879698Z [36;1mfi[0m
+2026-07-02T21:26:44.3034608Z shell: /usr/bin/bash -e {0}
+2026-07-02T21:26:44.3035075Z env:
+2026-07-02T21:26:44.3035538Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-07-02T21:26:44.3036257Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+2026-07-02T21:26:44.3036894Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-07-02T21:26:44.3037467Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-07-02T21:26:44.3038016Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-07-02T21:26:44.3038574Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib
+2026-07-02T21:26:44.3039067Z ##[endgroup]
+2026-07-02T21:26:44.3122666Z /home/runner/work/_temp/dc795f4a-fd6e-4a08-bbf6-6a6b1be23e85.sh: line 4: syntax error near unexpected token `elif'
+2026-07-02T21:26:44.3134893Z ##[error]Process completed with exit code 2.
+2026-07-02T21:26:44.3252117Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+2026-07-02T21:26:44.3253568Z ##[group]Run actions/upload-artifact@v4
+2026-07-02T21:26:44.3253974Z with:
+2026-07-02T21:26:44.3254312Z   name: coverage-xml
+2026-07-02T21:26:44.3254671Z   path: coverage.xml
+2026-07-02T21:26:44.3255035Z   if-no-files-found: ignore
+2026-07-02T21:26:44.3255418Z   compression-level: 6
+2026-07-02T21:26:44.3255778Z   overwrite: false
+2026-07-02T21:26:44.3256136Z   include-hidden-files: false
+2026-07-02T21:26:44.3256510Z env:
+2026-07-02T21:26:44.3256904Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-07-02T21:26:44.3257472Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+2026-07-02T21:26:44.3258085Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-07-02T21:26:44.3258617Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-07-02T21:26:44.3259135Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-07-02T21:26:44.3259657Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib
+2026-07-02T21:26:44.3260132Z ##[endgroup]
+2026-07-02T21:26:44.4994469Z (node:2330) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-07-02T21:26:44.4995915Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-07-02T21:26:44.5012380Z No files were found with the provided path: coverage.xml. No artifacts will be uploaded.
+2026-07-02T21:26:44.5373905Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+2026-07-02T21:26:44.5375304Z Post job cleanup.
+2026-07-02T21:26:44.6280630Z [command]/usr/bin/git version
+2026-07-02T21:26:44.6323465Z git version 2.54.0
+2026-07-02T21:26:44.6394125Z Temporarily overriding HOME='/home/runner/work/_temp/50d58b6c-6870-47ea-85e9-8f5d1cc313bb' before making global git config changes
+2026-07-02T21:26:44.6395652Z Adding repository directory to the temporary git global config as a safe directory
+2026-07-02T21:26:44.6399134Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/groundshift/groundshift
+2026-07-02T21:26:44.6444602Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-07-02T21:26:44.6482366Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-07-02T21:26:44.6754817Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-07-02T21:26:44.6784188Z http.https://github.com/.extraheader
+2026-07-02T21:26:44.6796220Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-07-02T21:26:44.6833882Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-07-02T21:26:44.7106592Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-07-02T21:26:44.7147134Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-07-02T21:26:44.7622466Z Cleaning up orphan processes
+2026-07-02T21:26:44.7928038Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
