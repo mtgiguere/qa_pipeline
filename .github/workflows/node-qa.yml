@@ -1,0 +1,70 @@
+name: Node QA (reusable)
+
+# Frontend / Node quality gate. Used by pure-JS repos (etharchy) and by the
+# web sub-directories of the Python repos (geo-fluid web/, freshwater dashboard/).
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: "Node version."
+        type: string
+        default: "20"
+      working-directory:
+        description: "Sub-directory holding package.json (e.g. web, dashboard). '.' for repo root."
+        type: string
+        default: "."
+      run-lint:
+        description: "Run `npm run lint` (skipped if the script is absent)."
+        type: boolean
+        default: true
+      run-test:
+        description: "Run `npm test` (skipped if the script is absent)."
+        type: boolean
+        default: true
+      run-build:
+        description: "Run `npm run build` (skipped if the script is absent)."
+        type: boolean
+        default: true
+      build-env:
+        description: "Newline-separated KEY=VALUE pairs exported before build (e.g. placeholder tokens)."
+        type: string
+        default: ""
+
+jobs:
+  node-qa:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # Each script runs only if it actually exists in package.json, so the
+      # same reusable workflow fits repos with different script sets.
+      - name: Lint
+        if: inputs.run-lint
+        run: |
+          if npm run | grep -qE '^  lint'; then npm run lint; else echo "no lint script — skipping"; fi
+
+      - name: Test
+        if: inputs.run-test
+        run: |
+          if npm run | grep -qE '^  test'; then npm test; else echo "no test script — skipping"; fi
+
+      - name: Build
+        if: inputs.run-build
+        run: |
+          while IFS= read -r line; do
+            [ -n "$line" ] && export "$line"
+          done <<< "${{ inputs.build-env }}"
+          if npm run | grep -qE '^  build'; then npm run build; else echo "no build script — skipping"; fi

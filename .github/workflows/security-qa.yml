@@ -1,0 +1,52 @@
+name: Security QA (reusable)
+
+# Standardized security scanning for every repo: secret detection on full
+# history + optional CodeQL SAST. Today only geo-fluid runs gitleaks and only
+# Pathogen runs CodeQL; this brings both to every repo from one place.
+
+on:
+  workflow_call:
+    inputs:
+      run-gitleaks:
+        description: "Scan git history for committed secrets."
+        type: boolean
+        default: true
+      run-codeql:
+        description: "Run CodeQL static analysis."
+        type: boolean
+        default: true
+      codeql-languages:
+        description: 'JSON array of CodeQL languages, e.g. ''["python","javascript"]''.'
+        type: string
+        default: '["python"]'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  gitleaks:
+    if: inputs.run-gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  codeql:
+    if: inputs.run-codeql
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(inputs.codeql-languages) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+      - uses: github/codeql-action/autobuild@v3
+      - uses: github/codeql-action/analyze@v3

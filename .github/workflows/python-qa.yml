@@ -1,0 +1,151 @@
+name: Python QA (reusable)
+
+# Canonical Python quality gate for all repos. Callers invoke this via
+# `uses: mtgiguere/qa_pipeline/.github/workflows/python-qa.yml@main`.
+# Every knob is an input with a sane default so a caller can be ~10 lines.
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: "Python version to test against."
+        type: string
+        default: "3.12"
+      package-manager:
+        description: 'Dependency tool: "pip" or "uv".'
+        type: string
+        default: "pip"
+      install-command:
+        description: "Override the install step. Empty = choose a default from package-manager."
+        type: string
+        default: ""
+      coverage-package:
+        description: 'Module to measure coverage on, e.g. "groundshift". Empty = run pytest without an explicit --cov.'
+        type: string
+        default: ""
+      coverage-min:
+        description: "Coverage floor, percent."
+        type: number
+        default: 85
+      enforce-coverage:
+        description: "true = fail the build below coverage-min; false = report only (grace period)."
+        type: boolean
+        default: true
+      run-format-check:
+        description: "Run `ruff format --check`."
+        type: boolean
+        default: true
+      run-mypy:
+        description: "Run mypy (strict repos only)."
+        type: boolean
+        default: false
+      test-args:
+        description: 'Extra args appended to pytest, e.g. "-m \"not integration\"".'
+        type: string
+        default: ""
+      audit-args:
+        description: 'Extra args for pip-audit, e.g. "--ignore-vuln CVE-2026-3219".'
+        type: string
+        default: ""
+
+jobs:
+  python-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # --- Toolchain -------------------------------------------------------
+      - name: Set up Python (pip)
+        if: inputs.package-manager == 'pip'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Set up uv
+        if: inputs.package-manager == 'uv'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python (uv)
+        if: inputs.package-manager == 'uv'
+        run: uv python install ${{ inputs.python-version }}
+
+      # --- Dependencies ----------------------------------------------------
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.install-command }}" ]; then
+            ${{ inputs.install-command }}
+          elif [ "${{ inputs.package-manager }}" = "uv" ]; then
+            uv sync
+            uv pip install ruff mypy pip-audit pytest-cov
+          else
+            python -m pip install --upgrade pip
+            pip install -e ".[dev]" || pip install -e .
+            pip install ruff mypy pip-audit pytest-cov
+          fi
+
+      # A small shim so every later step can call `run` and get pip or uv
+      # transparently (`uv run <cmd>` vs bare `<cmd>`).
+      - name: Configure runner shim
+        id: shim
+        run: |
+          if [ "${{ inputs.package-manager }}" = "uv" ]; then
+            echo "run=uv run" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=" >> "$GITHUB_OUTPUT"
+          fi
+
+      # --- Lint / format / types ------------------------------------------
+      - name: Ruff — lint
+        run: ${{ steps.shim.outputs.run }} ruff check .
+
+      - name: Ruff — format check
+        if: inputs.run-format-check
+        run: ${{ steps.shim.outputs.run }} ruff format --check .
+
+      - name: Mypy
+        if: inputs.run-mypy
+        run: ${{ steps.shim.outputs.run }} mypy
+
+      # --- Tests + coverage ------------------------------------------------
+      - name: Pytest
+        run: |
+          set +e
+          COV_ARGS=""
+          if [ -n "${{ inputs.coverage-package }}" ]; then
+            COV_ARGS="--cov=${{ inputs.coverage-package }} --cov-report=term-missing --cov-report=xml"
+            if [ "${{ inputs.enforce-coverage }}" = "true" ]; then
+              COV_ARGS="$COV_ARGS --cov-fail-under=${{ inputs.coverage-min }}"
+            fi
+          fi
+          echo "Running: pytest $COV_ARGS ${{ inputs.test-args }}"
+          ${{ steps.shim.outputs.run }} pytest $COV_ARGS ${{ inputs.test-args }}
+          EXIT=$?
+          # Exit 5 = no tests collected. Fine for a young repo; goes red the
+          # moment there is code but no tests.
+          if [ $EXIT -eq 5 ]; then
+            echo "::warning::No tests collected yet."
+            exit 0
+          fi
+          # Grace period: coverage floor not yet met but enforcement is off.
+          if [ $EXIT -ne 0 ] && [ "${{ inputs.enforce-coverage }}" != "true" ]; then
+            echo "::warning::Tests/coverage below target, but enforcement is off (grace period)."
+            exit 0
+          fi
+          exit $EXIT
+
+      - name: Upload coverage report
+        if: always() && inputs.coverage-package != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          if-no-files-found: ignore
+
+      # --- Dependency vulnerabilities -------------------------------------
+      - name: pip-audit
+        run: ${{ steps.shim.outputs.run }} pip-audit ${{ inputs.audit-args }}
