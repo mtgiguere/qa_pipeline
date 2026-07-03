@@ -27,16 +27,20 @@ Plus `templates/dependabot-*.yml` — copy the matching one to each repo's
 
 ## Required caller permissions
 
-Any caller of `security-qa.yml` **must** grant `security-events: write` at the
-workflow level, even with `run-codeql: false` — a reusable workflow's
-`permissions:` block is static and validated at startup, so a caller granting
-less than it requests fails with `startup_failure` before any job runs:
+`security-qa.yml` has **no** static `permissions:` block — it inherits the
+caller's. (A static block caps job permissions and makes any caller that grants
+less fail at startup, so the contract lives in the caller instead.) Grant:
 
 ```yaml
 permissions:
   contents: read
-  security-events: write
+  security-events: write   # CodeQL analyze
+  pull-requests: write     # gitleaks PR scan/comment on PRIVATE repos
 ```
+
+Public repos can run gitleaks with just `contents: read`; `pull-requests: write`
+is only needed for gitleaks on private repos. Grant `security-events: write`
+whenever CodeQL runs.
 
 ## How a caller repo uses it
 

@@ -20,9 +20,13 @@ on:
         type: string
         default: '["python"]'
 
-permissions:
-  contents: read
-  security-events: write
+# No static permissions block: a reusable workflow's permissions cap what its
+# jobs can get, and a caller granting less than a static block requests fails at
+# startup. Instead this inherits each caller's permissions. Callers must grant:
+#   contents: read
+#   security-events: write   # CodeQL analyze
+#   pull-requests: write     # gitleaks PR scan/comment on PRIVATE repos
+# (public repos work with just contents: read for gitleaks).
 
 jobs:
   gitleaks:
