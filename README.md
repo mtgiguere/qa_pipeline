@@ -9,6 +9,7 @@ workflow. Fix a gate here → every repo inherits it on its next run.
 | Workflow | Purpose |
 |----------|---------|
 | `.github/workflows/python-qa.yml` | ruff lint + format, optional mypy, pytest + coverage, pip-audit. Supports `pip` **and** `uv`. |
+| `.github/workflows/python-qa-postgres.yml` | Same as python-qa, plus a parameterized PostGIS/Postgres service + DB-init step, for repos whose tests need a live database. |
 | `.github/workflows/node-qa.yml` | npm install, lint/test/build (each auto-skipped if the script is absent). For `etharchy` and the `web/`/`dashboard/` frontends. |
 | `.github/workflows/security-qa.yml` | gitleaks secret scan + CodeQL SAST, standardized across every repo. |
 | `.github/workflows/notebook-qa.yml` | nbqa ruff + nbstripout verify + optional nbmake execution. For the Jupyter-heavy repos. |
@@ -142,12 +143,23 @@ jobs:
       run-nbmake: false     # flip on once notebooks run without external data
 ```
 
-## Known variant not yet covered
+## Python repo needing a database (e.g. asteroid_prospecting_atlas)
 
-`asteroid_prospecting_atlas` needs a live PostGIS service and a DB-init step
-before tests. Reusable workflows can't inject a `services:` block by input, so
-that repo either keeps a dedicated test job or gets a `python-qa-postgres.yml`
-variant. Flagged for a follow-up.
+```yaml
+jobs:
+  python:
+    uses: mtgiguere/qa_pipeline/.github/workflows/python-qa-postgres.yml@main
+    with:
+      package-manager: pip
+      db-init-command: "python -m asteroid_atlas.db.init_db"
+      # database-url / postgres-* default to the asteroid_atlas dev values;
+      # override them for another repo's schema.
+      enforce-coverage: false
+  security:
+    uses: mtgiguere/qa_pipeline/.github/workflows/security-qa.yml@main
+    with:
+      codeql-languages: '["python","javascript"]'
+```
 
 ## Input reference
 

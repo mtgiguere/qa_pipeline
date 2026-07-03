@@ -1,0 +1,161 @@
+name: Python QA + PostGIS (reusable)
+
+# Variant of python-qa for repos whose tests need a live PostGIS/Postgres
+# database (e.g. asteroid_prospecting_atlas). A reusable workflow can't inject a
+# `services:` block by input, so the service lives here and its settings are
+# parameterized. Everything else mirrors python-qa.
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        type: string
+        default: "3.12"
+      package-manager:
+        type: string
+        default: "pip"
+      install-command:
+        type: string
+        default: ""
+      db-init-command:
+        description: "Command to create the schema before tests, e.g. 'python -m app.db.init_db'."
+        type: string
+        default: ""
+      database-url:
+        description: "DATABASE_URL exported for init + tests."
+        type: string
+        default: "postgresql+psycopg://atlas:atlas_dev_password@localhost:5432/asteroid_atlas"
+      postgres-image:
+        type: string
+        default: "postgis/postgis:16-3.4"
+      postgres-db:
+        type: string
+        default: "asteroid_atlas"
+      postgres-user:
+        type: string
+        default: "atlas"
+      postgres-password:
+        type: string
+        default: "atlas_dev_password"
+      coverage-package:
+        type: string
+        default: ""
+      coverage-min:
+        type: number
+        default: 85
+      enforce-coverage:
+        type: boolean
+        default: true
+      run-format-check:
+        type: boolean
+        default: true
+      run-mypy:
+        type: boolean
+        default: false
+      test-args:
+        type: string
+        default: ""
+      audit-args:
+        type: string
+        default: ""
+
+jobs:
+  python-qa-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: ${{ inputs.postgres-image }}
+        env:
+          POSTGRES_DB: ${{ inputs.postgres-db }}
+          POSTGRES_USER: ${{ inputs.postgres-user }}
+          POSTGRES_PASSWORD: ${{ inputs.postgres-password }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ${{ inputs.postgres-user }} -d ${{ inputs.postgres-db }}"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: ${{ inputs.database-url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python (pip)
+        if: inputs.package-manager == 'pip'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Set up uv
+        if: inputs.package-manager == 'uv'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python (uv)
+        if: inputs.package-manager == 'uv'
+        run: uv python install ${{ inputs.python-version }}
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          INSTALL_CMD="${{ inputs.install-command }}"
+          if [ -n "$INSTALL_CMD" ]; then
+            eval "$INSTALL_CMD"
+          elif [ "${{ inputs.package-manager }}" = "uv" ]; then
+            uv sync --frozen || uv sync
+            uv pip install ruff mypy pip-audit pytest-cov
+          else
+            python -m pip install --upgrade pip
+            pip install -e ".[dev]" || pip install -e .
+            pip install ruff mypy pip-audit pytest-cov
+          fi
+
+      - name: Runner shim
+        id: shim
+        run: |
+          if [ "${{ inputs.package-manager }}" = "uv" ]; then
+            echo "run=uv run" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Initialize database schema
+        if: inputs.db-init-command != ''
+        run: ${{ steps.shim.outputs.run }} ${{ inputs.db-init-command }}
+
+      - name: Ruff — lint
+        run: ${{ steps.shim.outputs.run }} ruff check .
+
+      - name: Ruff — format check
+        if: inputs.run-format-check
+        run: ${{ steps.shim.outputs.run }} ruff format --check .
+
+      - name: Mypy
+        if: inputs.run-mypy
+        run: ${{ steps.shim.outputs.run }} mypy
+
+      - name: Pytest
+        run: |
+          set +e
+          COV_ARGS=""
+          if [ -n "${{ inputs.coverage-package }}" ]; then
+            COV_ARGS="--cov=${{ inputs.coverage-package }} --cov-report=term-missing --cov-report=xml"
+            if [ "${{ inputs.enforce-coverage }}" = "true" ]; then
+              COV_ARGS="$COV_ARGS --cov-fail-under=${{ inputs.coverage-min }}"
+            fi
+          fi
+          ${{ steps.shim.outputs.run }} pytest $COV_ARGS ${{ inputs.test-args }}
+          EXIT=$?
+          if [ $EXIT -eq 5 ]; then echo "::warning::No tests collected yet."; exit 0; fi
+          if [ $EXIT -ne 0 ] && [ "${{ inputs.enforce-coverage }}" != "true" ]; then
+            echo "::warning::Tests/coverage below target, but enforcement is off (grace period)."
+            exit 0
+          fi
+          exit $EXIT
+
+      - name: pip-audit
+        run: ${{ steps.shim.outputs.run }} pip-audit ${{ inputs.audit-args }}
