@@ -25,6 +25,19 @@ Plus `templates/dependabot-*.yml` — copy the matching one to each repo's
 - **pip or uv** per repo via `package-manager:` — no forced migration.
 - **Security on every repo**, not just the two that have it today.
 
+## Required caller permissions
+
+Any caller of `security-qa.yml` **must** grant `security-events: write` at the
+workflow level, even with `run-codeql: false` — a reusable workflow's
+`permissions:` block is static and validated at startup, so a caller granting
+less than it requests fails with `startup_failure` before any job runs:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+```
+
 ## How a caller repo uses it
 
 Add `.github/workflows/qa.yml` to the target repo:
